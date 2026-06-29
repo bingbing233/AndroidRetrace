@@ -11,7 +11,7 @@ _METHOD_LINE_RE = re.compile(
     r"(?::(\d+):(\d+))?\s+->\s+(\S+)$"
 )
 _STACK_FRAME_RE = re.compile(
-    r"(?P<class>[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)+)"
+    r"(?P<class>[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*)"
     r"\.(?P<method>[A-Za-z_$<>][\w$<>]*)"
     r"\((?P<file>[^():\n]*)(?::(?P<line>\d+))?\)"
 )
