@@ -139,7 +139,7 @@ def load_r8_mapping(path: str | Path) -> R8Mapping:
 
             obfuscated_start = _parse_int(method_match.group(1))
             obfuscated_end = _parse_int(method_match.group(2))
-            original_method = method_match.group(4)
+            original_method = _normalize_original_method_name(method_match.group(4))
             original_start = _parse_int(method_match.group(6))
             original_end = _parse_int(method_match.group(7))
             obfuscated_method = method_match.group(8)
@@ -163,3 +163,7 @@ def _parse_int(value: str | None) -> int | None:
     if value is None:
         return None
     return int(value)
+
+
+def _normalize_original_method_name(method_name: str) -> str:
+    return method_name.rsplit(".", 1)[-1]
