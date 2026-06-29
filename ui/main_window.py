@@ -69,21 +69,17 @@ class MainWindow(QMainWindow):
         self.load_log_button = QPushButton("Load Log")
         self.run_button = QPushButton("Run")
         self.run_button.setObjectName("primaryButton")
-        self.copy_button = QPushButton("Copy Result")
-        self.export_button = QPushButton("Export Result")
+        self.copy_result_button = QPushButton("Copy")
 
         self.reset_mapping_button.setEnabled(False)
         self.run_button.setEnabled(False)
-        self.copy_button.setEnabled(False)
-        self.export_button.setEnabled(False)
+        self.copy_result_button.setEnabled(False)
 
         for button in (
             self.load_mapping_button,
             self.reset_mapping_button,
             self.load_log_button,
             self.run_button,
-            self.copy_button,
-            self.export_button,
         ):
             button.setMinimumHeight(34)
 
@@ -93,8 +89,6 @@ class MainWindow(QMainWindow):
             self.reset_mapping_button,
             self.load_log_button,
             self.run_button,
-            self.copy_button,
-            self.export_button,
         ):
             header_layout.addWidget(button)
 
@@ -149,7 +143,11 @@ class MainWindow(QMainWindow):
         splitter.setChildrenCollapsible(False)
 
         input_panel = self._create_text_panel("Input Log", read_only=False)
-        output_panel = self._create_text_panel("Deobfuscated Result", read_only=True)
+        output_panel = self._create_text_panel(
+            "Deobfuscated Result",
+            read_only=True,
+            action_button=self.copy_result_button,
+        )
         self.input_edit = input_panel.findChild(QPlainTextEdit, "textEdit")
         self.output_edit = output_panel.findChild(QPlainTextEdit, "textEdit")
 
@@ -169,18 +167,31 @@ class MainWindow(QMainWindow):
         self.reset_mapping_button.clicked.connect(self._reset_mapping_state)
         self.load_log_button.clicked.connect(self._choose_log_file)
         self.run_button.clicked.connect(self._run_deobfuscation)
-        self.copy_button.clicked.connect(self._copy_result)
-        self.export_button.clicked.connect(self._export_result)
+        self.copy_result_button.clicked.connect(self._copy_result)
         self.enable_r8_checkbox.toggled.connect(self._on_r8_checkbox_toggled)
 
-    def _create_text_panel(self, title_text: str, read_only: bool) -> QWidget:
+    def _create_text_panel(
+        self,
+        title_text: str,
+        read_only: bool,
+        action_button: QPushButton | None = None,
+    ) -> QWidget:
         panel = QWidget()
         layout = QVBoxLayout(panel)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(8)
 
+        title_layout = QHBoxLayout()
+        title_layout.setContentsMargins(0, 0, 0, 0)
+        title_layout.setSpacing(8)
+
         label = QLabel(title_text)
         label.setObjectName("panelTitle")
+        title_layout.addWidget(label)
+        title_layout.addStretch()
+        if action_button is not None:
+            action_button.setMinimumHeight(28)
+            title_layout.addWidget(action_button)
 
         edit = QPlainTextEdit()
         edit.setObjectName("textEdit")
@@ -189,7 +200,7 @@ class MainWindow(QMainWindow):
         edit.setFont(QFont("Menlo", 12))
         edit.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
 
-        layout.addWidget(label)
+        layout.addLayout(title_layout)
         layout.addWidget(edit, stretch=1)
         return panel
 
@@ -373,8 +384,7 @@ class MainWindow(QMainWindow):
         self.load_mapping_button.setEnabled(False)
         self.enable_r8_checkbox.setEnabled(False)
         self.reset_mapping_button.setEnabled(False)
-        self.copy_button.setEnabled(False)
-        self.export_button.setEnabled(False)
+        self.copy_result_button.setEnabled(False)
         self.statusBar().showMessage("Processing log...")
 
         thread = QThread(self)
@@ -409,8 +419,7 @@ class MainWindow(QMainWindow):
         self.enable_r8_checkbox.setEnabled(True)
         self.reset_mapping_button.setEnabled(True)
         self.run_button.setEnabled(True)
-        self.copy_button.setEnabled(True)
-        self.export_button.setEnabled(True)
+        self.copy_result_button.setEnabled(True)
         self.statusBar().showMessage("Done.")
 
     def _clear_process_thread_refs(self) -> None:
@@ -445,8 +454,7 @@ class MainWindow(QMainWindow):
         self._r8_checkbox_previous_state = self.enable_r8_checkbox.isChecked()
         self.reset_mapping_button.setEnabled(False)
         self.run_button.setEnabled(False)
-        self.copy_button.setEnabled(False)
-        self.export_button.setEnabled(False)
+        self.copy_result_button.setEnabled(False)
         self.statusBar().showMessage("Mapping pipeline reset.")
 
     def _on_r8_checkbox_toggled(self, checked: bool) -> None:
@@ -487,29 +495,6 @@ class MainWindow(QMainWindow):
             return
         QApplication.clipboard().setText(text)
         self.statusBar().showMessage("Result copied to clipboard.")
-
-    def _export_result(self) -> None:
-        text = self.output_edit.toPlainText()
-        if not text:
-            QMessageBox.information(self, "No Result", "当前没有可导出的结果。")
-            return
-
-        path, _ = QFileDialog.getSaveFileName(
-            self,
-            "Export result",
-            "deobfuscated_log.txt",
-            "Text files (*.txt);;All files (*)",
-        )
-        if not path:
-            return
-
-        try:
-            Path(path).write_text(text, encoding="utf-8")
-        except OSError as exc:
-            QMessageBox.critical(self, "Export Failed", str(exc))
-            return
-
-        self.statusBar().showMessage(f"Exported: {path}")
 
     def _update_stats(
         self,
